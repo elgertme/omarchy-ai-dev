@@ -1,6 +1,6 @@
 # Build notes
 
-How this Omarchy AI development VM was built, as far as it is known. These are first notes, to be completed after an interview about the original installation.
+How this Omarchy AI development VM was built, as far as it is known. These are first notes, to be completed after an interview about the original installation. Times and evidence from local logs are in [install reconstruction](install-reconstruction.md).
 
 Source labels: **Observed** was checked from inside the VM. **Reported** comes from the user and was not checked. **Unknown** still needs an answer.
 
@@ -28,7 +28,7 @@ The user described the disk as "unencrypted". The guest shows otherwise:
 
 So the root disk **is encrypted on disk, with automatic unlock from an embedded key**. It boots without a passphrase, which can look like no encryption. It gives little protection against someone who has a copy of the whole VM disk or backup, because the key travels with it. The `/boot` partition is not encrypted.
 
-**Open:** was this what the user intended or chose at installation, or did "unencrypted" mean "no passphrase prompt"? Not resolved. Nothing was changed.
+Installer logs show the disk was encrypted during installation, and the `sudo` log shows passwordless login was set up afterwards. **Open:** whether the user intended to choose encryption. Nothing was changed.
 
 ```bash
 lsblk -o NAME,TYPE,FSTYPE,SIZE,MOUNTPOINTS
@@ -40,7 +40,7 @@ Do not print key files, `--dump-volume-key` output or the full kernel command li
 
 ## Timeline
 
-The order of the early steps is as reported.
+This is the summary. The order of steps 4 to 6 is confirmed by logs in the [install reconstruction](install-reconstruction.md#original-setup).
 
 1. **Fresh Omarchy VM** created on Proxmox. Reported. ISO version and settings unknown.
 2. **Dedicated accounts:** a new Gmail account and the GitHub account `elgertme`, used only for this VM. Reported; `gh` login verified.
@@ -66,7 +66,7 @@ omarchy pkg add <package>
 omarchy update
 ```
 
-Which packages were installed this way is unknown.
+Logs show `nano` and `github-cli` added this way, plus `claude-code`.
 
 ### Git and GitHub
 

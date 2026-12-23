@@ -7,6 +7,7 @@ Notes for a disposable Proxmox virtual machine running Omarchy, used for AI deve
 ## Documentation
 
 - [Build notes](docs/build-notes.md): how the VM was built, what is verified and what is still unknown
+- [Install reconstruction](docs/install-reconstruction.md): timeline of the original setup from local logs
 - [Persistent T3 Code server](docs/persistent-service.md): service migration, rollback and test results
 
 ## Environment
