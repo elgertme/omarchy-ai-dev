@@ -2,7 +2,28 @@
 
 Goal: the T3 server and its T3 Connect relay come back after an unattended reboot, with the desktop app still usable as a client.
 
-**Status (2026-12-23): migrated to the background service and verified. Reboot and cold-start tests are pending.**
+**Status (2026-12-23): migrated to the background service; warm reboot test passed. Cold-start and desktop-client tests are pending.**
+
+## Reboot test (2026-12-23): passed
+
+One graceful reboot, scheduled from an agent turn:
+
+```bash
+sudo systemd-run --unit=omarchy-t3-reboot-test --on-active=20s /usr/bin/systemctl reboot
+```
+
+| Check | Result |
+| --- | --- |
+| New boot | Boot ID differs from the recorded baseline |
+| `t3code.service` | Active and enabled, no restarts; started about 5 seconds after boot |
+| Ownership and linger | Server and `cloudflared` are in the service control group; `Linger=yes` |
+| T3 Connect | Tunnel connected (4 connections); the relay answered again |
+| T3 MCP tools | Answered from an agent turn |
+| Desktop | Local Environment still off; the desktop app did not start |
+| Tools and project | `claude` runs, `gh` is signed in as `elgertme`, the project is listed |
+| Console input | **Unknown**: not confirmed whether anyone typed at the Proxmox console |
+
+The autologin session opened in the same second the service started, so this test does not show that linger alone would start the service. The installer ISO was still attached.
 
 ## Verified after migration
 
@@ -106,7 +127,8 @@ Then turn **Local environment** back on in the desktop app.
 - [x] Relay reachable with the same environment ID (user report)
 - [x] `claude` and `gh` work from an agent turn
 - [ ] Desktop app reopened and connected as a client
-- [ ] Reboot with no console input; relay reconnects and `t3 service status` is healthy
+- [x] Graceful reboot; relay reconnects and the service is healthy
+- [ ] Confirm that reboot needed no console input
 - [ ] Cold stop and start, with the same result
 
 ## Notes

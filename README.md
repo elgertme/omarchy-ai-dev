@@ -23,7 +23,7 @@ omarchy update              # update the system
 
 | Milestone | Status |
 | --- | --- |
-| [Persistent T3 Code service](docs/persistent-service.md) | Running and verified; reboot test pending |
+| [Persistent T3 Code service](docs/persistent-service.md) | Reboot test passed; cold-start and desktop-client tests pending |
 | Recovery tests | Pending, unverified |
 
 ## Secrets
