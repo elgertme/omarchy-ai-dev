@@ -2,4 +2,30 @@
 
 # omarchy-ai-dev
 
-Created in [T3 Code](https://t3.codes).
+Notes for a disposable Proxmox virtual machine running Omarchy, used for AI development with [T3 Code](https://t3.codes) and Claude.
+
+## Environment
+
+- **Disposable VM:** treat it as rebuildable. Keep anything worth saving in Git.
+- **Network:** the VM is on an isolated VNet. This is as reported by the user and has not been verified from this project.
+- **GitHub identity:** a dedicated account is used for this VM.
+
+## Maintenance
+
+Use Omarchy's native commands:
+
+```sh
+omarchy pkg add <package>   # install a package
+omarchy update              # update the system
+```
+
+## Milestones
+
+| Milestone | Status |
+| --- | --- |
+| Persistent T3 Code service | Pending, unverified |
+| Recovery tests | Pending, unverified |
+
+## Secrets
+
+Never commit secrets, credentials, env files, logs or private keys. `.gitignore` covers common filenames only, so review changes before committing.

@@ -1,0 +1,45 @@
+# Environment files
+.env
+.env.*
+*.env
+.envrc
+
+# Secrets and credentials
+secrets/
+.secrets/
+*.secret
+*secret*.json
+*secret*.yaml
+*secret*.yml
+credentials
+credentials.*
+*credentials*.json
+token.json
+*.token
+.netrc
+.npmrc
+.pypirc
+.git-credentials
+.aws/
+.ssh/
+.gnupg/
+.claude/settings.local.json
+
+# Private keys and keystores
+*.key
+*.pem
+*.p12
+*.pfx
+*.ppk
+*.kdbx
+*.gpg
+*.asc
+id_rsa*
+id_dsa*
+id_ecdsa*
+id_ed25519*
+
+# Logs
+*.log
+*.log.*
+logs/
