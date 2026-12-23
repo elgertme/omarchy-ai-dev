@@ -23,7 +23,7 @@ omarchy update              # update the system
 
 | Milestone | Status |
 | --- | --- |
-| Persistent T3 Code service | Pending, unverified |
+| [Persistent T3 Code service](docs/persistent-service.md) | Linger enabled; migration pending |
 | Recovery tests | Pending, unverified |
 
 ## Secrets
