@@ -4,6 +4,11 @@
 
 Notes for a disposable Proxmox virtual machine running Omarchy, used for AI development with [T3 Code](https://t3.codes) and Claude.
 
+## Documentation
+
+- [Build notes](docs/build-notes.md): how the VM was built, what is verified and what is still unknown
+- [Persistent T3 Code server](docs/persistent-service.md): service migration, rollback and test results
+
 ## Environment
 
 - **Disposable VM:** treat it as rebuildable. Keep anything worth saving in Git.
@@ -23,7 +28,7 @@ omarchy update              # update the system
 
 | Milestone | Status |
 | --- | --- |
-| [Persistent T3 Code service](docs/persistent-service.md) | Reboot test passed; cold-start and desktop-client tests pending |
+| [Persistent T3 Code service](docs/persistent-service.md) | Unattended reboot test passed; cold-start and desktop-client tests pending |
 | Recovery tests | Pending, unverified |
 
 ## Secrets

@@ -21,7 +21,7 @@ sudo systemd-run --unit=omarchy-t3-reboot-test --on-active=20s /usr/bin/systemct
 | T3 MCP tools | Answered from an agent turn |
 | Desktop | Local Environment still off; the desktop app did not start |
 | Tools and project | `claude` runs, `gh` is signed in as `elgertme`, the project is listed |
-| Console input | **Unknown**: not confirmed whether anyone typed at the Proxmox console |
+| Console input | None: the user confirmed no console input or password |
 
 The autologin session opened in the same second the service started, so this test does not show that linger alone would start the service. The installer ISO was still attached.
 
@@ -67,7 +67,7 @@ Checked on T3 Code 0.1.17.
 | Desktop autostart | None found, so **a reboot now is expected to cut the relay** |
 | T3 Connect | Enabled, linked and connected |
 | T3 home | `~/.t3` (identity and relay credential are under `userdata/`) |
-| Disk unlock | Automatic unlock is configured; not reboot-tested. The key is stored in the boot image, so disk encryption gives little protection against a copy of the VM disk |
+| Disk unlock | Automatic unlock is configured; not reboot-tested at the time. The key is stored in the boot image, so disk encryption gives little protection against a copy of the VM disk |
 | Login | Autologin is configured |
 | SSH | Server enabled; reaching it as a fallback is untested |
 
@@ -126,9 +126,9 @@ Then turn **Local environment** back on in the desktop app.
 
 - [x] Relay reachable with the same environment ID (user report)
 - [x] `claude` and `gh` work from an agent turn
-- [ ] Desktop app reopened and connected as a client
+- [ ] Desktop app connected as a client (user opened it after the reboot; connection not verified)
 - [x] Graceful reboot; relay reconnects and the service is healthy
-- [ ] Confirm that reboot needed no console input
+- [x] Reboot needed no console input (user confirmed)
 - [ ] Cold stop and start, with the same result
 
 ## Notes
