@@ -24,14 +24,18 @@ Two scripts for a **fresh** Omarchy VM on Proxmox. This page and `scripts/` are 
 
 ## Getting the scripts onto the VM
 
-While the repository is private, sign in and clone it, then read the scripts before running them:
+**Warning: `bootstrap.sh --apply` has never been run.** Try it on a disposable VM with a snapshot first.
+
+No GitHub sign-in is needed to clone. Check out the exact reviewed commit, then read the scripts before running them:
 
 ```bash
-omarchy pkg add github-cli
-gh auth login --hostname github.com --git-protocol https --web
-gh repo clone <owner>/<repo>
-less <repo>/scripts/bootstrap.sh
+git clone https://github.com/elgertme/omarchy-ai-dev.git
+cd omarchy-ai-dev
+git checkout --detach 0e19fd6a8e2e81f3ffd71ab9ec901e167772fed1
+less scripts/bootstrap.sh scripts/configure-vm.sh
 ```
+
+Do not pipe a downloaded script into a shell. The pinned commit has the same scripts as when this was written; its copy of these docs is older. Run `--apply` in a local terminal on the VM: it asks for typed confirmations, names and browser sign-ins.
 
 ## Stage 1: bootstrap
 
@@ -120,11 +124,8 @@ For the service, see [persistent service: roll back](persistent-service.md#roll-
 - Pinning a T3 version: the Omarchy installer takes the latest release, which may differ from 0.1.17
 - Placeholders: backups, restore test, extra packages, monitoring
 
-## A public one-step installer, later
+## Public repository
 
-Not done; this repository stays private. Its history holds machine notes and commit email addresses, so **do not simply make it public**.
+This repository is public, including its history and the notes about the first VM. No license file is included yet.
 
-1. Create a new repository with fresh history, containing only reviewed generic scripts and docs.
-2. Commit with a noreply address and scan for secrets and machine details.
-3. Never put tokens or authenticated URLs in files or commands; sign-ins stay interactive.
-4. Publish from a tag. Have users download a **specific commit**, check it against a published checksum, read it, then run it. Do not pipe a branch URL into a shell.
+A one-step installer is not provided. If one is added, publish it from a tag or commit with a checksum, keep sign-ins interactive, and never put tokens or authenticated URLs in files or commands.

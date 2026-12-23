@@ -4,6 +4,10 @@
 
 Notes for a disposable Proxmox virtual machine running Omarchy, used for AI development with [T3 Code](https://t3.codes) and Claude.
 
+## New VM
+
+See [provisioning](docs/provisioning.md#getting-the-scripts-onto-the-vm) to clone a pinned commit and do a dry run. The scripts are drafts; `bootstrap.sh --apply` is untested.
+
 ## Documentation
 
 - [Build notes](docs/build-notes.md): how the VM was built, what is verified and what is still unknown
