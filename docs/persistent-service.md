@@ -2,11 +2,42 @@
 
 Goal: the T3 server and its T3 Connect relay come back after an unattended reboot, with the desktop app still usable as a client.
 
-**Status (2026-12-23): linger enabled. Migration and reboot tests are pending.**
+**Status (2026-12-23): migrated to the background service and verified. Reboot and cold-start tests are pending.**
 
-## Verified preflight
+## Verified after migration
 
-Checked on T3 Code 0.1.17, before migration.
+The user ran the migration by hand on 2026-12-23: turned off the desktop Local Environment, then ran `t3 service install --base-dir "$HOME/.t3"`. The automated checks below were run afterwards from an agent turn.
+
+| Check | Result |
+| --- | --- |
+| `t3code.service` | Active and enabled, no restarts |
+| Linger | `Linger=yes` |
+| Server ownership | Server and `cloudflared` processes are in the `t3code.service` control group, listening on loopback |
+| Desktop Local Environment | Off; no desktop app process was running at check time |
+| T3 Connect | Tunnel connected (4 connections); the user reports the relay is reachable |
+| T3 MCP tools | Answered from an agent turn |
+| Environment identity | User reports the same environment ID; the ID and relay credential files were not rewritten by the migration |
+| Existing project | Listed by the server; Git status and fetch work |
+| Tools under the service | `claude` runs; `gh` is signed in as `elgertme` |
+
+Commands used:
+
+```bash
+systemctl --user is-active t3code.service
+systemctl --user is-enabled t3code.service
+systemctl --user show t3code.service -p MainPID -p NRestarts -p ControlGroup
+loginctl show-user "$(id -un)" -p Linger
+ss -ltnp                      # server and cloudflared PIDs
+cat /proc/<pid>/cgroup        # should name t3code.service
+t3 service status
+t3 status
+t3 connect status             # output includes a relay URL; do not paste it here
+gh api user --jq .login
+```
+
+## Preflight (before migration)
+
+Checked on T3 Code 0.1.17.
 
 | Item | State |
 | --- | --- |
@@ -32,7 +63,7 @@ Nothing else about T3, its settings or networking was changed.
 - [ ] Let running agent turns finish
 - [ ] Have the Proxmox console open
 
-## Migration (manual, at the console)
+## Migration (done 2026-12-23; kept for reference)
 
 Do not run this over the relay or in a T3 terminal. Step 1 cuts both.
 
@@ -70,10 +101,11 @@ t3 service uninstall
 
 Then turn **Local environment** back on in the desktop app.
 
-## Tests (pending)
+## Tests
 
-- [ ] Same environment and existing threads appear over the relay
-- [ ] `claude` works and `gh auth status` succeeds from an agent turn
+- [x] Relay reachable with the same environment ID (user report)
+- [x] `claude` and `gh` work from an agent turn
+- [ ] Desktop app reopened and connected as a client
 - [ ] Reboot with no console input; relay reconnects and `t3 service status` is healthy
 - [ ] Cold stop and start, with the same result
 
