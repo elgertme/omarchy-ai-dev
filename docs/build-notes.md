@@ -14,6 +14,27 @@ Source labels: **Observed** was checked from inside the VM. **Reported** comes f
 | Omarchy | 4.6.2-1, kernel 7.3.10-6-omarchy |
 | Installer ISO | Still attached (`sr0`) |
 
+## VM settings applied (2026-12-23)
+
+Applied from an agent turn with the user's authorization. The script needs a terminal, so it was run under `script` to provide one:
+
+```bash
+./scripts/configure-vm.sh --apply --isolated-network-confirmed --guest-agent --keep-awake --disable-sleep
+```
+
+| Item | Observed afterwards |
+| --- | --- |
+| Guest agent | `qemu-guest-agent` 11.1.3-1 installed (the only package change), service active; started by udev rule |
+| Idle screensaver and lock | Running shell reports `stayAwake: true`, idle disabled; `screensaver-off` flag set |
+| Suspend and hibernation | logind answers `no` for suspend, hibernate, hybrid sleep and suspend-then-hibernate; Suspend hidden in the menu |
+| Display blanking | No separate setting: Omarchy blanks from the lock screen. Manual locking still works |
+| T3 | Service active with the same process and no restarts; T3 Connect reachable; desktop Local Environment still off |
+| Rerun | Exit status 0, same state |
+
+Previously none of these settings or files existed, so nothing was backed up; see [undo](provisioning.md#undo). The Proxmox backup and isolated VNet are as reported by the user and were not checked.
+
+**Still to check:** `qm agent <vmid> ping` on the host; no screensaver, lock or blank screen after more than 5 idle minutes; settings after a reboot.
+
 ## Disk encryption
 
 The user described the disk as "unencrypted". The guest shows otherwise:
@@ -103,6 +124,8 @@ The first step is safe to run over the relay. The rest must be done at the conso
 
 ## Remaining tests
 
+- [ ] Guest agent answers from the Proxmox host
+- [ ] Manual idle test (over 5 minutes) and settings after a reboot
 - [ ] Desktop app connects to this server and opens the project as a client
 - [ ] Cold stop and start from Proxmox
 - [ ] Remove the installer ISO

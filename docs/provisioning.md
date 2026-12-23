@@ -4,14 +4,15 @@ Two scripts for a **fresh** Omarchy VM on Proxmox. This page and `scripts/` are 
 
 ## Status
 
-**Draft. Not run end to end on any VM.**
+**Draft. Stage 2 has been applied once to an existing VM; nothing has been run end to end on a fresh VM.**
 
 | Item | State |
 | --- | --- |
 | Command names and options | Read from the installed Omarchy 4.6.2 scripts and T3 0.1.17 help |
 | Bash syntax | Checked with `bash -n`; `shellcheck` was not available |
 | Dry runs | Run on an already configured VM, with no changes |
-| `--apply`, either script | **Never run** |
+| `--apply`, stage 1 | **Never run** |
+| `--apply`, stage 2, all three features | Run once on an existing VM and rerun without errors; not yet checked after a reboot, or with a manual idle wait |
 | Background service and reboot | Done **by hand** on one VM, not with these scripts |
 
 ## Before you start
