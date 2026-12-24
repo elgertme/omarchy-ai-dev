@@ -1,12 +1,12 @@
 #!/bin/bash
 # One-command post-setup launcher: run it after the manual steps in README.md.
-# Gets this repository at a pinned commit and runs scripts/bootstrap.sh.
+# Gets the current main branch of this repository (or the commit given with
+# --ref) and runs scripts/bootstrap.sh.
 # Dry run unless --apply is given.
 # DRAFT: the --apply path has never been run.
 set -euo pipefail
 
 REPO_URL=https://github.com/elgertme/omarchy-ai-dev.git
-APPROVED_REF=31071e7e712c37dcf45df5f66120695679866e9e # reviewed scripts/
 TMP_CLONE=""
 
 usage() {
@@ -19,7 +19,7 @@ Usage: install.sh [--dry-run | --apply --isolated-network-confirmed] [options]
   --update                      Run the Omarchy system update first
   --skip-github                 Skip Git identity and GitHub sign-in
   --dir <path>                  Checkout location (default ~/source/omarchy-ai-dev)
-  --ref <40-character commit>   Use another commit of this repository
+  --ref <40-character commit>   Use this commit of main instead of its latest
 USAGE
 }
 
@@ -39,25 +39,24 @@ check_checkout() {
     die "$dir has local changes or extra files. Nothing was overwritten."
 }
 
-clone_at_ref() {
-  local dir=$1 ref=$2
-  public_git clone --quiet "$REPO_URL" "$dir"
-  checkout_ref "$dir" "$ref"
+clone_repo() {
+  public_git clone --quiet "$REPO_URL" "$1"
 }
 
+# "main" means the newest commit just fetched; anything else must be on main.
 checkout_ref() {
   local dir=$1 ref=$2
-  if ! git -C "$dir" cat-file -e "$ref^{commit}" 2>/dev/null; then
-    public_git -C "$dir" fetch --quiet origin
-  fi
+  public_git -C "$dir" fetch --quiet origin
+  [[ $ref != main ]] || ref=$(git -C "$dir" rev-parse origin/main)
   git -C "$dir" merge-base --is-ancestor "$ref" origin/main 2>/dev/null ||
     die "Commit $ref is not part of the repository's main branch."
   git -C "$dir" checkout --quiet --detach "$ref"
+  say "Using commit: $ref"
 }
 
 main() {
   local apply=0 dry=0 isolated=0
-  local dir="$HOME/source/omarchy-ai-dev" ref=$APPROVED_REF rc=0
+  local dir="$HOME/source/omarchy-ai-dev" ref=main rc=0
   local -a args=()
 
   while (($#)); do
@@ -77,7 +76,7 @@ main() {
   ((EUID != 0)) || die "Run as your normal user, not root."
   command -v omarchy >/dev/null || die "This is not Omarchy."
   ((!(apply && dry))) || die "Choose --dry-run or --apply, not both."
-  [[ $ref =~ ^[0-9a-f]{40}$ ]] || die "--ref must be a full commit hash."
+  [[ $ref == main || $ref =~ ^[0-9a-f]{40}$ ]] || die "--ref must be a full commit hash."
   [[ $dir == /* ]] || die "--dir must be an absolute path."
   if ((apply)); then
     ((isolated)) || die "--apply needs --isolated-network-confirmed."
@@ -85,7 +84,7 @@ main() {
   fi
 
   say "Repository:  $REPO_URL"
-  say "Commit:      $ref"
+  say "Requested:   $ref"
   say "Checkout:    $dir"
 
   if ((!apply)); then
@@ -95,15 +94,12 @@ main() {
       return 0
     fi
     [[ ! -e $dir ]] || check_checkout "$dir"
-    if [[ ! -e $dir || $(git -C "$dir" rev-parse HEAD) != "$ref" ]]; then
-      TMP_CLONE=$(mktemp -d)
-      trap cleanup EXIT
-      clone_at_ref "$TMP_CLONE/repo" "$ref"
-      say "Dry run from a temporary copy, removed afterwards; $dir is left alone."
-      "$TMP_CLONE/repo/scripts/bootstrap.sh" "${args[@]}"
-    else
-      "$dir/scripts/bootstrap.sh" "${args[@]}"
-    fi
+    TMP_CLONE=$(mktemp -d)
+    trap cleanup EXIT
+    clone_repo "$TMP_CLONE/repo"
+    checkout_ref "$TMP_CLONE/repo" "$ref"
+    say "Dry run from a temporary copy, removed afterwards; $dir is left alone."
+    "$TMP_CLONE/repo/scripts/bootstrap.sh" "${args[@]}"
     return
   fi
 
@@ -113,11 +109,11 @@ main() {
   fi
   if [[ -e $dir ]]; then
     check_checkout "$dir"
-    checkout_ref "$dir" "$ref"
   else
     mkdir -p -- "$(dirname -- "$dir")"
-    clone_at_ref "$dir" "$ref"
+    clone_repo "$dir"
   fi
+  checkout_ref "$dir" "$ref"
 
   args=(--apply --isolated-network-confirmed "${args[@]}")
   "$dir/scripts/bootstrap.sh" "${args[@]}" || rc=$?

@@ -17,7 +17,9 @@ Two scripts for a **fresh** Omarchy VM on Proxmox. This page and `scripts/` are 
 
 ## Order of work
 
-The [README](../README.md) is the procedure: manual setup first, then one command.
+The [README](../README.md) is the procedure: manual setup first, then one command, then [providers](providers.md).
+
+The command is `install.sh`, fetched from `https://raw.githubusercontent.com/elgertme/omarchy-ai-dev/main/install.sh`.
 
 ## Stage 1: bootstrap (post-setup)
 
@@ -94,4 +96,4 @@ Sudo, Docker, login and SSH settings were made by hand; undo them from the Omarc
 
 This repository is public, including its history and the notes about the first VM. No license file is included yet.
 
-`install.sh` is downloaded from a fixed commit and runs scripts from a fixed commit; update both pins together. Keep sign-ins interactive, and never put tokens or authenticated URLs in files or commands.
+`install.sh` is downloaded from `main` and runs the scripts on `main`, so anything pushed there is what new VMs run; review before pushing. `--ref <commit>` pins the scripts to an earlier commit of `main`. Keep sign-ins interactive, and never put tokens or authenticated URLs in files or commands.

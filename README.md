@@ -30,8 +30,8 @@ Menus are opened with **Super + Space**. Do these in order.
 6. **Passwordless login:** Setup → Security → Passwordless Login → **Always**, then enter the disk passphrase.
 7. **Reboot once** (`omarchy system reboot`). Type nothing at the console; check that the desktop comes up and SSH works.
 8. **Claude Code:** Install → AI → CLI → Claude Code.
-9. **T3 Code:** Install → AI → Desktop → T3 Code (Stable).
-10. **Claude sign-in:** run `claude` in a terminal (**Super + Enter**) and authenticate.
+9. **Claude sign-in:** run `claude` in a terminal (**Super + Enter**) and authenticate.
+10. **T3 Code:** Install → AI → Desktop → T3 Code (Stable).
 11. **Browser:** sign in to Google, then sign in to GitHub and T3 with Google.
 12. **T3 Code:** sign in inside the app.
 13. **T3 Code:** Settings → Connections → **Local environment** → turn it off → **Restart and turn off**. The script never changes this for you.
@@ -44,7 +44,7 @@ Menus are opened with **Super + Space**. Do these in order.
 In a terminal **on the VM's desktop** (not inside T3):
 
 ```bash
-f=$(mktemp) && curl -fsSLo "$f" https://raw.githubusercontent.com/elgertme/omarchy-ai-dev/433b9a4d65006305f5b8d24484e433d8b170452b/install.sh && bash "$f" --apply --isolated-network-confirmed --update
+f=$(mktemp) && curl -fsSLo "$f" https://raw.githubusercontent.com/elgertme/omarchy-ai-dev/main/install.sh && bash "$f" --apply --isolated-network-confirmed --update
 ```
 
 `--isolated-network-confirmed` is your statement that the network is isolated.
@@ -52,10 +52,12 @@ f=$(mktemp) && curl -fsSLo "$f" https://raw.githubusercontent.com/elgertme/omarc
 To look first, which changes nothing:
 
 ```bash
-f=$(mktemp) && curl -fsSLo "$f" https://raw.githubusercontent.com/elgertme/omarchy-ai-dev/433b9a4d65006305f5b8d24484e433d8b170452b/install.sh && less "$f" && bash "$f" --dry-run
+f=$(mktemp) && curl -fsSLo "$f" https://raw.githubusercontent.com/elgertme/omarchy-ai-dev/main/install.sh && less "$f" && bash "$f" --dry-run
 ```
 
-It installs Git if missing, clones this repository to `~/source/omarchy-ai-dev` at a reviewed commit, and runs [`bootstrap.sh`](scripts/bootstrap.sh).
+It installs Git if missing, clones this repository to `~/source/omarchy-ai-dev` at the latest `main`, and runs [`bootstrap.sh`](scripts/bootstrap.sh). You run whatever `main` holds at that moment, so read it first if that matters to you. GitHub may serve a just-pushed change a few minutes late.
+
+**Pinned run or rollback:** add `--ref <40-character commit>` to use an earlier commit from `main`, for example `--ref 31071e7e712c37dcf45df5f66120695679866e9e` (the post-setup script as first published in this form). This changes which script runs; it does not undo what an earlier run did.
 
 ### What it does, in order
 
@@ -74,7 +76,22 @@ It installs Git if missing, clones this repository to `~/source/omarchy-ai-dev` 
 
 **It does not** install Claude Code or T3 Code, change the hostname, SSH, sudo, Docker, login or the Local environment setting, touch the network, or reboot.
 
-## C. Check
+## C. Add providers in T3 Code
+
+Do this after part B, when the app (still with Local environment off) is connected to the VM. Open **Settings → Providers** for the VM and use **Add provider** if the one you want is not listed. Claude Code is the default choice here.
+
+For Claude Code, optionally set **Launch arguments** to:
+
+```text
+--dangerously-skip-permissions
+```
+
+> [!CAUTION]
+> This removes all permission prompts, in every thread using that provider, including threads set to a more restrictive mode. A mistaken command or a malicious instruction in a web page or repository then runs unreviewed, with passwordless sudo. Use it only on a disposable, isolated VM. Anthropic advises using it only without internet access, which this VM has. The scripts never set it.
+
+See [providers](docs/providers.md) for Codex, GitHub Copilot CLI, Gemini CLI and Grok Build.
+
+## D. Check
 
 1. From your phone or other computer, open T3 Code with the **same T3 account**, pick the VM and start a thread.
 2. Reboot the VM (`omarchy system reboot`) and type nothing. The VM should reappear in T3, and SSH should work.
@@ -82,7 +99,7 @@ It installs Git if missing, clones this repository to `~/source/omarchy-ai-dev` 
 
 Never paste pairing codes, sign-in links or tokens into chats or this repository.
 
-## D. Optional: VM tuning
+## E. Optional: VM tuning
 
 ```bash
 cd ~/source/omarchy-ai-dev
@@ -97,6 +114,7 @@ Installs the QEMU guest agent, stops the idle screensaver and lock, and blocks s
 | Part | State |
 | --- | --- |
 | `install.sh` and `bootstrap.sh` dry runs | Run on an existing VM |
+| Provider settings in part C and [providers](docs/providers.md) | Read from T3 0.1.17 and vendor documentation; **not tried** |
 | `--apply`, including installing Git and `--update` | **Never run** |
 | Part A as a whole on a fresh VM | Not verified here |
 | Background service, relay, unattended reboot | Worked on one VM, set up by hand with `t3 service install` |
@@ -113,6 +131,7 @@ less install.sh scripts/bootstrap.sh
 
 ## Reference
 
+- [Providers](docs/providers.md): agent CLIs in T3 Code and their permission settings
 - [Provisioning details](docs/provisioning.md): every option and how to undo changes
 - [Persistent T3 Code server](docs/persistent-service.md): how the service works and how to roll back
 - [Build notes](docs/build-notes.md) and [install reconstruction](docs/install-reconstruction.md): history of the first VM, not needed for a new one
