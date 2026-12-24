@@ -23,9 +23,9 @@ Stop early and say so if this is not a VM the user considers disposable and isol
 
 ## Steps
 
-### 0. Confirm the manual bootstrap
+### 0. Confirm the prerequisites
 
-The user has installed Omarchy, set the hostname, enabled SSH with their GitHub public key, **verified login from another computer**, and installed and signed in to Claude Code. Ask them to confirm the remote login; the check cannot. If something is missing, point to part A of `README.md`.
+The user has installed Omarchy, set the hostname, enabled SSH with their GitHub public key, **verified login from another computer**, and installed and signed in to Claude Code. Ask them to confirm the remote login; the check cannot. If hostname or SSH is missing, walk them through part A of `README.md` before continuing.
 
 ### 1. Security conveniences (each optional)
 
@@ -66,7 +66,7 @@ Ask. If yes, the user runs `omarchy update -y`. It does not reboot.
 
 ### 5. Reboot once
 
-If step 1 changed Docker or login, the update replaced the kernel, or "Reboot required" is yes: ask the user to run `omarchy system reboot`, type nothing at the console, then open a terminal and run `claude` in the repository and `/omarchy-ai-dev` again. Otherwise skip.
+If step 1 changed Docker or login, the update replaced the kernel, or "Reboot required" is yes: ask the user to run `omarchy system reboot`, type nothing at the console, then run the start command from part B of `README.md` again. Otherwise skip.
 
 After the reboot, have them confirm the desktop came up and SSH still works.
 

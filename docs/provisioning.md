@@ -17,7 +17,7 @@ Two scripts for a **fresh** Omarchy VM on Proxmox. This page and `scripts/` are 
 
 ## Order of work
 
-The [README](../README.md) is the procedure: manual bootstrap, then the [`/omarchy-ai-dev` skill](../.claude/skills/omarchy-ai-dev/SKILL.md), which uses the scripts below and [providers](providers.md). Without the skill, finish by hand and run `install.sh`.
+The [README](../README.md) is the procedure: prerequisites, then `start.sh`, which opens the [`/omarchy-ai-dev` skill](../.claude/skills/omarchy-ai-dev/SKILL.md), which uses the scripts below and [providers](providers.md). Without the skill, see the README's troubleshooting section (`install.sh`).
 
 The command is `install.sh`, fetched from `https://raw.githubusercontent.com/elgertme/omarchy-ai-dev/main/install.sh`.
 
