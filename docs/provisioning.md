@@ -94,4 +94,4 @@ Sudo, Docker, login and SSH settings were made by hand; undo them from the Omarc
 
 This repository is public, including its history and the notes about the first VM. No license file is included yet.
 
-A one-step installer is not provided. If one is added, publish it from a tag or commit with a checksum, keep sign-ins interactive, and never put tokens or authenticated URLs in files or commands.
+`install.sh` is downloaded from a fixed commit and runs scripts from a fixed commit; update both pins together. Keep sign-ins interactive, and never put tokens or authenticated URLs in files or commands.
