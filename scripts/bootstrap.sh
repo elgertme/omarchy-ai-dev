@@ -1,15 +1,18 @@
 #!/bin/bash
-# Stage 1: set up a fresh Omarchy VM for AI development.
+# Post-setup: run T3 Code as a persistent background service with remote access.
+# Expects the manual steps in README.md to be done first. It installs neither
+# Claude Code nor T3 Code, and changes no sudo, login or T3 desktop settings.
 # Dry run by default. Changes are made only with --apply. Safe to rerun.
 # Never reboots, never runs `t3 pair`, holds no credentials.
-# DRAFT: not yet run end to end on a fresh VM. See docs/provisioning.md.
+# DRAFT: --apply has not been run. See docs/provisioning.md.
 set -euo pipefail
 
-APPLY=0 ISOLATED=0 UPDATE=0 GITHUB=1 SUDO_OPT=0 UNLOCK_OPT=0
+APPLY=0 ISOLATED=0 UPDATE=0 GITHUB=1
 T3_HOME="${T3CODE_HOME:-$HOME/.t3}"
 APPIMAGE="$HOME/.local/share/t3code/T3-Code.AppImage"
 SETTINGS="$T3_HOME/userdata/desktop-settings.json"
 RUNTIME="$T3_HOME/userdata/server-runtime.json"
+UNLOCK_DROPIN=/etc/mkinitcpio.conf.d/99-omarchy-passwordless-login.conf
 
 usage() {
   cat <<'USAGE'
@@ -19,9 +22,7 @@ Usage: bootstrap.sh [--apply --isolated-network-confirmed] [options]
   --apply                       Make changes (needs a local terminal)
   --isolated-network-confirmed  Required with --apply: you checked the VM network
   --update                      Run `omarchy update -y` first (never reboots)
-  --skip-github                 Skip Git identity and GitHub sign-in
-  --enable-passwordless-sudo    Opt in: any process of yours can become root
-  --enable-auto-unlock          Opt in: boot without the disk passphrase
+  --skip-github                 Skip Git identity and GitHub CLI sign-in
 USAGE
 }
 
@@ -31,8 +32,6 @@ while (($#)); do
     --isolated-network-confirmed) ISOLATED=1 ;;
     --update) UPDATE=1 ;;
     --skip-github) GITHUB=0 ;;
-    --enable-passwordless-sudo) SUDO_OPT=1 ;;
-    --enable-auto-unlock) UNLOCK_OPT=1 ;;
     -h | --help) usage; exit 0 ;;
     *) usage >&2; exit 2 ;;
   esac
@@ -53,7 +52,6 @@ confirm() {
 linger_on() { [[ $(loginctl show-user "$(id -un)" -p Linger --value 2>/dev/null) == "yes" ]]; }
 service_active() { systemctl --user -q is-active t3code.service 2>/dev/null; }
 local_env_off() { [[ -f $SETTINGS ]] && jq -e '.localEnvironmentEnabled == false' "$SETTINGS" >/dev/null 2>&1; }
-root_is_luks() { lsblk -nsrpo FSTYPE "$(findmnt -nvo SOURCE /)" 2>/dev/null | grep -qx crypto_LUKS; }
 # Prints: service, other (desktop or hand-started server) or none.
 server_owner() {
   local pid
@@ -70,6 +68,15 @@ server_owner() {
 }
 inside_t3() { [[ -n ${T3CODE_THREAD_ID:-} ]] || grep -qE 't3code' /proc/self/cgroup; }
 yesno() { if "$@" >/dev/null 2>&1; then echo yes; else echo no; fi; }
+t3_command() { command -v t3 || echo "$HOME/.local/bin/t3"; }
+claude_command() { command -v claude || echo /usr/bin/claude; }
+# Manual steps that must be done first; prints one line per missing item.
+missing_prerequisites() {
+  [[ -x $(claude_command) ]] || echo "Claude Code: Install > AI > CLI > Claude Code, then run 'claude' and sign in."
+  [[ -x $APPIMAGE ]] || echo "T3 Code: Install > AI > Desktop > T3 Code, then open it and sign in."
+  [[ -x $(t3_command) ]] || echo "The 't3' command: open T3 Code once."
+  local_env_off || echo "T3 Code: Settings > Connections > Local environment: turn it off yourself."
+}
 
 step "Preflight"
 ((EUID != 0)) || die "Run as your normal user, not root."
@@ -80,27 +87,29 @@ virt=$(systemd-detect-virt 2>/dev/null || true)
 omarchy_version=$(pacman -Q omarchy 2>/dev/null | awk '{print $2}')
 say "Virtualization:        ${virt:-unknown} (expected kvm)"
 say "Omarchy:               ${omarchy_version:-unknown} (interfaces checked on 4.6.2)"
-say "Existing T3 home:      $(yesno test -d "$T3_HOME") (kept, never deleted)"
+say "Claude Code:           $(yesno test -x "$(claude_command)")"
 say "T3 desktop app:        $(yesno test -x "$APPIMAGE")"
-say "Claude Code:           $(yesno command -v claude)"
-say "GitHub CLI:            $(yesno command -v gh)"
-say "Git identity set:      $(yesno git config --global --get user.name)"
+say "'t3' command:          $(yesno test -x "$(t3_command)")"
+say "Desktop local env off: $(yesno local_env_off)"
+say "SSH server active:     $(yesno systemctl -q is-active sshd.service)"
+say "Automatic disk unlock: $(yesno test -f "$UNLOCK_DROPIN")"
+say "Git identity set:      $(yesno git config --global --get user.email)"
+say "GitHub CLI signed in:  $(yesno test -s "$HOME/.config/gh/hosts.yml") (file present)"
 say "Linger:                $(yesno linger_on)"
 say "T3 server owner:       $(server_owner)"
 say "t3code.service active: $(yesno service_active)"
-say "Desktop local env off: $(yesno local_env_off)"
-say "Root disk is LUKS:     $(yesno root_is_luks)"
+missing=$(missing_prerequisites)
+if [[ -n $missing ]]; then
+  step "Manual steps still needed (see README.md)"
+  say "$missing"
+fi
 
 if ((!APPLY)); then
   step "Dry run: planned steps"
   ((UPDATE)) && say "- omarchy update -y (stops if a manual reboot is then needed)"
-  ((GITHUB)) && say "- Git identity, GitHub CLI browser sign-in, gh auth setup-git"
-  ((SUDO_OPT)) && say "- Passwordless sudo (Omarchy asks to confirm)"
-  ((UNLOCK_OPT)) && say "- Automatic disk unlock (Omarchy asks to confirm)"
-  say "- Claude Code and browser sign-in"
-  say "- T3 Code desktop (stable), not launched"
-  say "- MANUAL: open T3 desktop and turn Local environment off"
-  say "- Linger, then 't3 up --connect' (browser sign-in, background service)"
+  ((GITHUB)) && say "- Git identity and GitHub CLI sign-in, only where missing"
+  say "- Check the manual steps and the Claude sign-in"
+  say "- Linger, then 't3 up --connect' (background service and remote access)"
   say ""
   say "Nothing was changed. Add --apply --isolated-network-confirmed to run."
   exit 0
@@ -111,6 +120,11 @@ fi
 inside_t3 && die "Run from a regular terminal or the console, not from inside T3. The handoff would cut this session."
 [[ $virt == "kvm" ]] || die "Not a KVM guest."
 [[ $omarchy_version == 4.6.* ]] || confirm "Omarchy ${omarchy_version:-unknown} is untested." || exit 1
+if [[ -n $missing ]]; then
+  checkpoint "complete the manual steps listed above."
+fi
+"$(claude_command)" auth status >/dev/null 2>&1 || checkpoint "run 'claude' and sign in."
+[[ $(server_owner) != "other" ]] || die "Another T3 server still owns $T3_HOME. Stop it first; nothing was stopped."
 confirm "Set up this VM (network isolated, console available)?" || exit 1
 
 if ((UPDATE)); then
@@ -138,72 +152,24 @@ if ((GITHUB)); then
     say "Keeping the existing Git identity."
   fi
 
-  step "GitHub sign-in"
-  read -r -p "Expected GitHub username for this VM: " expected
-  [[ -n $expected ]] || die "A username is required (or use --skip-github)."
-  omarchy pkg add github-cli
+  step "GitHub CLI"
+  command -v gh >/dev/null || omarchy pkg add github-cli
   if ! gh auth status --hostname github.com >/dev/null 2>&1; then
+    read -r -p "Expected GitHub username for this VM: " expected
+    [[ -n $expected ]] || die "A username is required (or use --skip-github)."
     say "MANUAL: finish the sign-in in the browser with the one-time code shown."
-    say "Check that the browser is signed in to the right account."
     gh auth login --hostname github.com --git-protocol https --web
+    actual=$(gh api user --jq .login)
+    [[ ${actual,,} == "${expected,,}" ]] || die "gh is signed in as '$actual', not '$expected'. Nothing was logged out; fix it and rerun."
   fi
-  actual=$(gh api user --jq .login)
-  [[ ${actual,,} == "${expected,,}" ]] || die "gh is signed in as '$actual', not '$expected'. Nothing was logged out; fix it and rerun."
+  say "GitHub account: $(gh api user --jq .login)"
   gh auth setup-git
   git config --global --get-regexp '^credential\..*\.helper$' | grep -q 'gh auth git-credential' ||
     die "Git is not using gh for GitHub credentials."
-  say "Verified: gh account '$actual', Git credential helper set."
 fi
 
-if ((SUDO_OPT)); then
-  step "Passwordless sudo"
-  if omarchy-sudo-passwordless --active; then
-    say "Already on."
-  else
-    omarchy sudo passwordless permanent
-  fi
-fi
-
-if ((UNLOCK_OPT)); then
-  step "Automatic disk unlock"
-  say "The key is stored in the boot image: copies of this disk can be opened."
-  if ! root_is_luks; then
-    say "Root disk is not LUKS; nothing to do."
-  elif omarchy-setup-security-passwordless-login --active; then
-    say "Already on."
-  else
-    omarchy setup security passwordless login always
-  fi
-fi
-
-step "Claude Code"
-command -v claude >/dev/null || omarchy install ai cli claude
-claude=$(command -v claude || echo /usr/bin/claude)
-if ! "$claude" auth status >/dev/null 2>&1; then
-  say "MANUAL: finish the Claude sign-in in the browser."
-  "$claude" auth login
-  "$claude" auth status >/dev/null 2>&1 || die "Claude is not signed in."
-fi
-say "Claude is installed and signed in."
-
-step "T3 Code desktop"
-if [[ -x $APPIMAGE ]]; then
-  say "Already installed."
-else
-  omarchy install ai t3 code stable --no-launch
-fi
-
-step "Hand the server over to a background service"
-owner=$(server_owner)
-if ! local_env_off; then
-  service_active && die "The service runs but desktop Local environment is not off. See 'Roll back' in docs/persistent-service.md."
-  say "Turning it off stops this desktop's server, agents, terminals and any relay."
-  checkpoint "open T3 Code, then Settings > Connections > Local environment: turn it off and choose 'Restart and turn off'."
-fi
-[[ $owner != "other" ]] || die "Another T3 server still owns $T3_HOME. Stop it first; nothing was stopped."
-
-t3=$(command -v t3 || echo "$HOME/.local/bin/t3")
-[[ -x $t3 ]] || checkpoint "open T3 Code once so that it creates the 't3' command."
+step "Persistent T3 service"
+t3=$(t3_command)
 
 if ! linger_on; then
   sudo loginctl enable-linger "$(id -un)"
@@ -217,7 +183,7 @@ if service_active && connected; then
   say "Service is active and T3 Connect is reachable; nothing to do."
 else
   say "Next: 't3 up --connect' installs or restarts the background service and"
-  say "opens the T3 sign-in. A restart stops running agent turns."
+  say "may open a T3 sign-in. A restart stops running agent turns."
   confirm "Continue?" || exit 1
   "$t3" up --connect --base-dir "$T3_HOME"
 fi
@@ -230,6 +196,6 @@ connected || die "T3 Connect is not reachable yet. Check: t3 connect status"
 say "OK: service active and enabled, linger on, T3 Connect reachable."
 say ""
 say "MANUAL, to finish:"
-say "- Connect the desktop app and other devices through your T3 account."
+say "- Connect other devices (and the desktop app, as a client) through your T3 account."
 say "- Check that an agent in T3 can use the T3 tools (MCP). No separate pairing is run here."
-say "- Stage 2: scripts/configure-vm.sh. Then test a reboot from the console."
+say "- Test a reboot. Optional: scripts/configure-vm.sh."
