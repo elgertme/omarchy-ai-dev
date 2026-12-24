@@ -1,11 +1,12 @@
 #!/bin/bash
-# One-command launcher for a fresh Omarchy VM: gets this repository at a pinned
-# commit and runs scripts/bootstrap.sh. Dry run unless --apply is given.
+# One-command post-setup launcher: run it after the manual steps in README.md.
+# Gets this repository at a pinned commit and runs scripts/bootstrap.sh.
+# Dry run unless --apply is given.
 # DRAFT: the --apply path has never been run.
 set -euo pipefail
 
 REPO_URL=https://github.com/elgertme/omarchy-ai-dev.git
-APPROVED_REF=28993600cf4c962d19bd8abb40d8f044663e5949 # reviewed scripts/
+APPROVED_REF=31071e7e712c37dcf45df5f66120695679866e9e # reviewed scripts/
 TMP_CLONE=""
 
 usage() {
@@ -17,8 +18,6 @@ Usage: install.sh [--dry-run | --apply --isolated-network-confirmed] [options]
   --isolated-network-confirmed  Required with --apply
   --update                      Run the Omarchy system update first
   --skip-github                 Skip Git identity and GitHub sign-in
-  --enable-passwordless-sudo    Opt in (otherwise --apply asks)
-  --enable-auto-unlock          Opt in (otherwise --apply asks)
   --dir <path>                  Checkout location (default ~/source/omarchy-ai-dev)
   --ref <40-character commit>   Use another commit of this repository
 USAGE
@@ -27,11 +26,6 @@ USAGE
 say() { printf '%s\n' "$*"; }
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 cleanup() { [[ -z $TMP_CLONE ]] || rm -rf -- "$TMP_CLONE"; }
-ask() {
-  local answer
-  read -r -p "$1 [y/N] " answer
-  [[ $answer == [yY] || $answer == "yes" ]]
-}
 # Public repository: never send or ask for credentials.
 public_git() { GIT_TERMINAL_PROMPT=0 git -c credential.helper= "$@"; }
 
@@ -62,7 +56,7 @@ checkout_ref() {
 }
 
 main() {
-  local apply=0 dry=0 isolated=0 sudo_opt=0 unlock_opt=0
+  local apply=0 dry=0 isolated=0
   local dir="$HOME/source/omarchy-ai-dev" ref=$APPROVED_REF rc=0
   local -a args=()
 
@@ -72,8 +66,6 @@ main() {
       --apply) apply=1 ;;
       --isolated-network-confirmed) isolated=1 ;;
       --update | --skip-github) args+=("$1") ;;
-      --enable-passwordless-sudo) sudo_opt=1 ;;
-      --enable-auto-unlock) unlock_opt=1 ;;
       --dir) [[ -n ${2:-} ]] || die "--dir needs a path."; dir=$2; shift ;;
       --ref) [[ -n ${2:-} ]] || die "--ref needs a commit."; ref=$2; shift ;;
       -h | --help) usage; return 0 ;;
@@ -97,8 +89,6 @@ main() {
   say "Checkout:    $dir"
 
   if ((!apply)); then
-    ((sudo_opt)) && args+=(--enable-passwordless-sudo)
-    ((unlock_opt)) && args+=(--enable-auto-unlock)
     if ! command -v git >/dev/null; then
       say "Git is missing. --apply would run 'omarchy pkg add git', clone, then run bootstrap."
       say "Nothing was changed."
@@ -128,15 +118,6 @@ main() {
     mkdir -p -- "$(dirname -- "$dir")"
     clone_at_ref "$dir" "$ref"
   fi
-
-  if ((!sudo_opt)) && ask "Passwordless sudo? Anything running as you could become root."; then
-    sudo_opt=1
-  fi
-  if ((!unlock_opt)) && ask "Unlock the disk automatically at boot? Copies of the disk could then be read."; then
-    unlock_opt=1
-  fi
-  ((sudo_opt)) && args+=(--enable-passwordless-sudo)
-  ((unlock_opt)) && args+=(--enable-auto-unlock)
 
   args=(--apply --isolated-network-confirmed "${args[@]}")
   "$dir/scripts/bootstrap.sh" "${args[@]}" || rc=$?
