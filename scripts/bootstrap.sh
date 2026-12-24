@@ -18,7 +18,7 @@ Usage: bootstrap.sh [--apply --isolated-network-confirmed] [options]
   (no options)                  Dry run: show state and planned steps
   --apply                       Make changes (needs a local terminal)
   --isolated-network-confirmed  Required with --apply: you checked the VM network
-  --update                      Run `omarchy update` first
+  --update                      Run `omarchy update -y` first (never reboots)
   --skip-github                 Skip Git identity and GitHub sign-in
   --enable-passwordless-sudo    Opt in: any process of yours can become root
   --enable-auto-unlock          Opt in: boot without the disk passphrase
@@ -93,7 +93,7 @@ say "Root disk is LUKS:     $(yesno root_is_luks)"
 
 if ((!APPLY)); then
   step "Dry run: planned steps"
-  ((UPDATE)) && say "- omarchy update"
+  ((UPDATE)) && say "- omarchy update -y (stops if a manual reboot is then needed)"
   ((GITHUB)) && say "- Git identity, GitHub CLI browser sign-in, gh auth setup-git"
   ((SUDO_OPT)) && say "- Passwordless sudo (Omarchy asks to confirm)"
   ((UNLOCK_OPT)) && say "- Automatic disk unlock (Omarchy asks to confirm)"
@@ -114,8 +114,13 @@ inside_t3 && die "Run from a regular terminal or the console, not from inside T3
 confirm "Set up this VM (network isolated, console available)?" || exit 1
 
 if ((UPDATE)); then
-  step "Update (if it offers to reboot, decline, then reboot yourself later)"
-  omarchy update
+  step "Update"
+  # -y skips the confirmation and only reports, never performs, a needed reboot.
+  omarchy update -y
+  # Same test Omarchy uses: the running kernel's modules are no longer packaged.
+  if ! pacman -Qo "/usr/lib/modules/$(uname -r)/modules.builtin" >/dev/null 2>&1; then
+    checkpoint "the update replaced the running kernel. Reboot with 'omarchy system reboot'."
+  fi
 fi
 
 if ((GITHUB)); then
