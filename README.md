@@ -2,99 +2,87 @@
 
 # omarchy-ai-dev
 
-Set up a disposable [Omarchy](https://omarchy.org/) virtual machine on Proxmox for AI development with [T3 Code](https://t3.codes) and Claude, reachable from your other devices.
+Set up a disposable [Omarchy](https://omarchy.org/) VM on Proxmox for AI development with [T3 Code](https://t3.codes) and Claude, reachable from your other devices.
+
+You do the setup by hand (part A). One command then turns T3 Code into a background service that survives reboots (part B).
 
 > [!WARNING]
-> **The setup script (`bootstrap.sh --apply`) has never been run on a fresh VM.** The steps below follow the script's code. Take a snapshot first, and expect to troubleshoot. The second script (VM settings) has been run once, on an existing VM.
+> **The one-command step has never been run with `--apply`.** Take a snapshot first, and expect to troubleshoot.
 
-**You need:** a Proxmox host, the Omarchy installer ISO, a GitHub account, a Claude account and a T3 account. A separate identity for the VM is a good idea.
+## Before you start (Proxmox)
 
-Follow the steps in order. Before testing, read [`install.sh`](install.sh), [`scripts/bootstrap.sh`](scripts/bootstrap.sh) and the [inventory of what it does](#what-bootstrapsh-does-and-does-not-do).
+- A VM on a network that is **isolated** from anything you want to protect, with internet access.
+- The Omarchy ISO attached, and **QEMU Guest Agent** enabled in the VM's Options.
+- Another computer with an SSH key, its public key added to your GitHub account.
+- Accounts: Google, GitHub, Claude and T3. Separate ones for the VM are a good idea.
 
-## 1. Create the VM (in Proxmox)
+Do **not** clone a VM that already runs T3: both would share one identity.
 
-1. Put the VM on a network that is **isolated** from anything you want to protect, with internet access. The scripts cannot check this.
-2. Attach the Omarchy ISO.
-3. In **Options**, enable **QEMU Guest Agent**.
-4. For reference, the tested VM has 7 vCPUs, 16 GB RAM and a 300 GB disk, with Proxmox's default BIOS and machine type, and Omarchy 4.6.2.
+## A. Manual setup
 
-Install fresh. Do **not** clone a VM that already runs T3: both would share one identity.
+Menus are opened with **Super + Space**. Do these in order.
 
-## 2. Install Omarchy (at the Proxmox console)
+1. **Install Omarchy.** Then remove the ISO (or boot from disk first) and reach the desktop.
+2. **Hostname:** Setup → Network → Hostname. Give each VM its own name.
+3. **SSH:** Setup → Security → SSHD. Choose to add the key from GitHub and enter your username. This turns off SSH password logins. From your other computer, check `ssh <user>@<hostname>`, then use it with Remote Omarchy.
+4. **Passwordless sudo:** Setup → Security → Passwordless Sudo → **Permanently**.
+5. **Sudoless Docker:** Setup → Security → Sudoless Docker. Do not reboot yet.
+6. **Passwordless login:** Setup → Security → Passwordless Login → **Always**, then enter the disk passphrase.
+7. **Reboot once** (`omarchy system reboot`). Type nothing at the console; check that the desktop comes up and SSH works.
+8. **Claude Code:** Install → AI → CLI → Claude Code.
+9. **T3 Code:** Install → AI → Desktop → T3 Code (Stable).
+10. **Claude sign-in:** run `claude` in a terminal (**Super + Enter**) and authenticate.
+11. **Browser:** sign in to Google, then sign in to GitHub and T3 with Google.
+12. **T3 Code:** sign in inside the app.
+13. **T3 Code:** Settings → Connections → **Local environment** → turn it off → **Restart and turn off**. The script never changes this for you.
 
-1. Start the VM and follow the installer: pick the disk and create your user.
-2. If the disk is encrypted, keep the passphrase safe. You need it at each boot, and again in step 4.
-3. Remove the ISO, or put the disk first in the boot order.
-4. Boot to the desktop.
-5. Optional: sign in to the browser with the VM's own identity (Google or any other). The scripts don't need it, but it makes later browser sign-ins easier.
-6. Take a snapshot.
+> [!CAUTION]
+> Steps 4 to 6 trade security for convenience. Any program running as you can become root, and anyone with a copy of the VM disk or backup can unlock and read it. Use them only on a disposable, isolated VM. SSH still requires your key.
 
-**No reboot is needed before continuing.** Reboot now only if you want to check that the fresh install boots.
+## B. Run one command
 
-## 3. Run the installer (in a terminal on the VM)
-
-Open a terminal with **Super + Enter** and paste **one** command. No Git setup or GitHub sign-in is needed first.
-
-```bash
-f=$(mktemp) && curl -fsSLo "$f" https://raw.githubusercontent.com/elgertme/omarchy-ai-dev/1840d0f056837e396dbba99d7d64206b7ae58716/install.sh && bash "$f" --apply --isolated-network-confirmed --update
-```
-
-`--isolated-network-confirmed` is your statement that you did step 1. The command downloads [`install.sh`](install.sh) from a fixed commit to a temporary file and runs it. It installs Git if missing, clones this repository to `~/source/omarchy-ai-dev` at a reviewed commit, and runs [`bootstrap.sh`](scripts/bootstrap.sh).
-
-**To look first**, run this instead. It changes nothing on the system:
+In a terminal **on the VM's desktop** (not inside T3):
 
 ```bash
-f=$(mktemp) && curl -fsSLo "$f" https://raw.githubusercontent.com/elgertme/omarchy-ai-dev/1840d0f056837e396dbba99d7d64206b7ae58716/install.sh && less "$f" && bash "$f" --dry-run --update
+f=$(mktemp) && curl -fsSLo "$f" https://raw.githubusercontent.com/elgertme/omarchy-ai-dev/433b9a4d65006305f5b8d24484e433d8b170452b/install.sh && bash "$f" --apply --isolated-network-confirmed --update
 ```
 
-The installer asks two questions, both **No** unless you type `y`:
+`--isolated-network-confirmed` is your statement that the network is isolated.
 
-| Question | Answering yes |
-| --- | --- |
-| Passwordless sudo? | Anything running as your user, including an AI agent, can become root |
-| Unlock the disk automatically at boot? | The disk key goes into the boot partition, so copies of the VM disk or backup can be read |
+To look first, which changes nothing:
 
-Say yes to **both** if the VM must come back after a reboot with nobody at the console, and only on a disposable, isolated VM.
+```bash
+f=$(mktemp) && curl -fsSLo "$f" https://raw.githubusercontent.com/elgertme/omarchy-ai-dev/433b9a4d65006305f5b8d24484e433d8b170452b/install.sh && less "$f" && bash "$f" --dry-run
+```
 
-`--update` runs the system update first; leave it off to skip it. If the update replaces the running kernel, the script stops: run `omarchy system reboot`, then run the command it prints. `--skip-github` leaves out Git and GitHub.
+It installs Git if missing, clones this repository to `~/source/omarchy-ai-dev` at a reviewed commit, and runs [`bootstrap.sh`](scripts/bootstrap.sh).
 
-## 4. Answer the prompts
+### What it does, in order
 
-| Prompt | What to do |
-| --- | --- |
-| "Set up this VM…?" and later "Continue?" | Type `yes` |
-| "Passwordless sudo?" and "Unlock the disk…?" | See step 3 |
-| Git author name and email | Use the VM identity. The email is stored in commits; a GitHub noreply address keeps yours private |
-| Expected GitHub username | The account you are about to sign in to |
-| GitHub sign-in | Copy the one-time code, finish in the browser, and check it is the right account |
-| Your password | For `sudo`, when asked |
-| "Enable passwordless sudo permanently?" (with that option) | **Yes**, if you accept the caution above |
-| "Enable passwordless login (always)?" (with that option) | **Yes**, then enter the **disk encryption** passphrase |
-| Claude sign-in | Finish in the browser |
+| # | Script | You |
+| --- | --- | --- |
+| 1 | Checks the VM and the manual steps. Stops and lists anything missing, and checks that Claude is signed in | Finish what is listed, rerun |
+| 2 | Asks before changing anything (and once more if Omarchy is not 4.6.x) | Type `yes` |
+| 3 | With `--update`: runs `omarchy update -y`. It never reboots; it stops if the kernel was replaced | Reboot if told, run the printed command |
+| 4 | Sets the Git name and email, only if missing | Enter them (the email is stored in commits) |
+| 5 | Installs GitHub CLI and signs in, only if needed; sets Git to use it | Expected username and one-time code |
+| 6 | Enables lingering | |
+| 7 | Runs `t3 up --connect`: installs the background service and remote access | Type `yes`; T3 sign-in if asked |
+| 8 | Checks the service is active and enabled and T3 Connect is reachable | |
 
-### The T3 Code checkpoint
+`--skip-github` leaves out steps 4 and 5. It is safe to rerun.
 
-The script installs T3 Code, then stops with `MANUAL CHECKPOINT`:
+**It does not** install Claude Code or T3 Code, change the hostname, SSH, sudo, Docker, login or the Local environment setting, touch the network, or reboot.
 
-1. Open **T3 Code** from the Omarchy menu (**Super + Space**). Follow any welcome screens.
-2. Go to **Settings → Connections → Local environment**, turn it off and choose **Restart and turn off**.
-3. Back in the terminal, **run the command the installer printed** after "continue with".
+## C. Check
 
-This hands the server from the desktop app to a background service that runs without it. On the second run, the script turns on lingering and runs `t3 up --connect`: sign in to your **T3 account** in the browser and allow remote access (T3 Connect).
-
-It is done when it prints `OK: service active and enabled, linger on, T3 Connect reachable.`
-
-## 5. Connect
-
-1. On your phone or other computer, open T3 Code and sign in to the **same T3 account**. The VM should appear.
-2. On the VM, you can reopen T3 Code and connect the same way. It is now only a client; leave **Local environment** off.
-3. Start a thread and check that Claude answers.
+1. From your phone or other computer, open T3 Code with the **same T3 account**, pick the VM and start a thread.
+2. Reboot the VM (`omarchy system reboot`) and type nothing. The VM should reappear in T3, and SSH should work.
+3. Leave **Local environment** off. The desktop app is now only a client.
 
 Never paste pairing codes, sign-in links or tokens into chats or this repository.
 
-## 6. Keep the VM awake and add the guest agent
-
-Once remote access works, in a terminal:
+## D. Optional: VM tuning
 
 ```bash
 cd ~/source/omarchy-ai-dev
@@ -102,61 +90,17 @@ cd ~/source/omarchy-ai-dev
 ./scripts/configure-vm.sh --apply --isolated-network-confirmed --guest-agent --keep-awake --disable-sleep
 ```
 
-This installs the QEMU guest agent, stops the idle screensaver and lock (and so screen blanking), and blocks suspend and hibernation.
-
-## 7. Reboot test
-
-1. In the Proxmox console, run `omarchy system reboot`.
-2. With automatic unlock, **type nothing**. Without it, enter the disk passphrase; the service starts only after that.
-3. Connect from your other device.
-4. On the VM, check:
-
-```bash
-cd ~/source/omarchy-ai-dev
-./scripts/bootstrap.sh         # "T3 server owner: service", "Linger: yes"
-./scripts/configure-vm.sh      # agent active, stay awake, sleep blocked
-```
-
-5. On the Proxmox host, `qm agent <vmid> ping` should succeed.
-6. Leave the VM idle for more than 5 minutes. No screensaver or lock should appear.
-
-Then take a new snapshot or backup, and treat it as sensitive.
-
-## What `bootstrap.sh` does and does not do
-
-With `--apply`, in this order:
-
-| # | The script | Flag | You |
-| --- | --- | --- | --- |
-| 1 | Checks for a KVM guest, Omarchy, a local terminal outside T3, and your network confirmation | `--isolated-network-confirmed` | Type `yes`; once more if Omarchy is not 4.6.x |
-| 2 | Runs `omarchy update -y`, then stops if the kernel was replaced. It never reboots | `--update` | `sudo` password if asked; reboot and rerun if told to |
-| 3 | Sets the Git name and email if missing (`omarchy setup git`) | on unless `--skip-github` | Enter name and email |
-| 4 | Installs GitHub CLI, signs in, checks the account, runs `gh auth setup-git` | on unless `--skip-github` | Expected username; browser sign-in with one-time code |
-| 5 | `omarchy sudo passwordless permanent` | `--enable-passwordless-sudo` | Confirm; `sudo` password |
-| 6 | `omarchy setup security passwordless login always`, on encrypted disks | `--enable-auto-unlock` | Confirm; disk passphrase |
-| 7 | Installs Claude Code and starts `claude auth login` | always | Browser sign-in |
-| 8 | Installs T3 Code (latest stable) without opening it | always | |
-| 9 | Stops until the desktop's local server is off | always | Open T3 Code, turn **Local environment** off, rerun |
-| 10 | Enables lingering | always | `sudo` password if asked |
-| 11 | Runs `t3 up --connect` to install the background service and remote access | always | Type `yes`; T3 browser sign-in |
-| 12 | Checks that the service is active and enabled and T3 Connect is reachable | always | |
-
-Anything already in place is kept, so it is meant to be safe to rerun. Each run asks for the confirmations and GitHub username again.
-
-**It does not:** create or configure the Proxmox VM, isolate the network, install Omarchy, remove the ISO, take snapshots or backups, create accounts, sign in to your browser, connect your other devices, set up an SSH server, update firmware, or reboot.
-
-**Done by the second script, [`configure-vm.sh`](scripts/configure-vm.sh):** guest agent, no idle screensaver or lock, no suspend or hibernation.
+Installs the QEMU guest agent, stops the idle screensaver and lock, and blocks suspend and hibernation.
 
 ## What has been tested
 
 | Part | State |
 | --- | --- |
 | `install.sh` and `bootstrap.sh` dry runs | Run on an existing VM |
-| `install.sh --apply`, including installing Git | **Never run** |
-| `bootstrap.sh --apply`, including `--update` | **Never run** |
-| Background service, relay, unattended reboot | Worked on one VM, set up **by hand** |
-| `configure-vm.sh --apply` | Run once on that VM; settings held after a shutdown and start |
-| Manual idle test, restore from backup | Not done |
+| `--apply`, including installing Git and `--update` | **Never run** |
+| Part A as a whole on a fresh VM | Not verified here |
+| Background service, relay, unattended reboot | Worked on one VM, set up by hand with `t3 service install` |
+| `configure-vm.sh --apply` | Run once on that VM |
 
 ## For developers: clone by hand
 

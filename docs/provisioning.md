@@ -15,48 +15,27 @@ Two scripts for a **fresh** Omarchy VM on Proxmox. This page and `scripts/` are 
 | `--apply`, stage 2, all three features | Run once on an existing VM and rerun without errors; settings held after a shutdown and start; no manual idle wait yet |
 | Background service and reboot | Done **by hand** on one VM, not with these scripts |
 
-## Before you start
+## Order of work
 
-- A fresh Omarchy VM (KVM). Do **not** clone a VM that already has `~/.t3`: two machines would share one identity and relay credential.
-- A network you have isolated and checked yourself. The scripts cannot verify it.
-- The Proxmox console. No script uses the Proxmox API or reboots.
-- Accounts for this VM: GitHub, Claude and T3.
+The [README](../README.md) is the procedure: manual setup first, then one command.
 
-## Getting the scripts onto the VM
-
-Follow the [quickstart in the README](../README.md). It has the install order, the clone commands with the pinned commit, and what each prompt asks.
-
-## Stage 1: bootstrap
-
-Run at the console or in a local terminal, never inside T3.
+## Stage 1: bootstrap (post-setup)
 
 ```bash
 ./scripts/bootstrap.sh                                        # dry run
 ./scripts/bootstrap.sh --apply --isolated-network-confirmed
 ```
 
-Add only what you want:
-
 | Option | Effect |
 | --- | --- |
 | `--update` | Runs `omarchy update -y` first. Never reboots; stops if the kernel was replaced |
 | `--skip-github` | Leaves Git and GitHub alone |
-| `--enable-passwordless-sudo` | Any process of your user can become root, permanently |
-| `--enable-auto-unlock` | Disk unlocks without a passphrase; anyone with a copy of the disk can open it |
 
-The script stops at manual checkpoints; rerun it after each.
+**Requires, done by hand:** Claude Code installed and signed in, T3 Code installed, desktop **Local environment** off, and no other T3 server running. It stops with status 3 if something is missing.
 
-| Automated | Manual |
-| --- | --- |
-| Install GitHub CLI, Claude Code, T3 Code (stable) | Git name and email, expected GitHub username (prompted) |
-| `omarchy setup git`, `gh auth setup-git`, account check | GitHub, Claude and T3 browser sign-ins |
-| Linger, `t3 up --connect` after you confirm | Turning desktop **Local environment** off |
-| Service and relay checks | Confirming Omarchy's security prompts and disk passphrase |
-| | Connecting desktop and other devices; checking T3 tools (MCP) |
+**Changes:** optional update; Git identity and GitHub CLI sign-in where missing; linger; `t3 up --connect`. It does not change sudo, Docker, login, SSH, hostname, network or T3 desktop settings.
 
-For the Git email, use a verified address of that account or its GitHub noreply address. The script checks only its shape.
-
-No MCP pairing step is run: agents inside T3 get its tools from the server. `t3 pair` and `t3 mcp url` are for other devices and outside agents; run them yourself, and never paste their output into chat or a repo.
+No MCP pairing step is run. `t3 pair` and `t3 mcp url` are for other devices and outside agents; never paste their output into chat or a repository.
 
 ## Stage 2: VM settings
 
@@ -100,15 +79,13 @@ omarchy toggle idle allow-idle
 omarchy-toggle screensaver-off off
 omarchy-toggle suspend-off off
 sudo rm /etc/systemd/sleep.conf.d/omarchy-sleep-disabled.conf   # only if the script created it
-omarchy sudo passwordless --disable
-omarchy setup security passwordless login --disable
 ```
 
-For the service, see [persistent service: roll back](persistent-service.md#roll-back).
+Sudo, Docker, login and SSH settings were made by hand; undo them from the Omarchy menu. For the service, see [persistent service: roll back](persistent-service.md#roll-back).
 
 ## Not covered yet
 
-- SSH server (`omarchy setup security sshd`, by hand)
+- Automating any of the manual steps
 - Proxmox VM creation and network isolation
 - Pinning a T3 version: the Omarchy installer takes the latest release, which may differ from 0.1.17
 - Placeholders: backups, restore test, extra packages, monitoring
