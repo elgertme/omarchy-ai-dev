@@ -85,12 +85,122 @@ sudo rm /etc/systemd/sleep.conf.d/omarchy-sleep-disabled.conf   # only if the sc
 
 Sudo, Docker, login and SSH settings were made by hand; undo them from the Omarchy menu. For the service, see [persistent service: roll back](persistent-service.md#roll-back).
 
+## Optional: file backups (Time Machine)
+
+Manual, after the VM works. [jankeesvw/omarchy-time-machine](https://github.com/jankeesvw/omarchy-time-machine) is an MIT-licensed Omarchy bar plugin around restic. **These steps were not run;** they come from its source at commit `75489b6` (2026-12-03) and its README.
+
+### Why this one
+
+It adds a bar panel, schedules and a restore browser to Omarchy, and the backups stay ordinary restic repositories. It is young, has one main author and is a large shell script. Déjà Dup (restic), Pika Backup and Vorta (Borg) are established desktop alternatives; plain restic with a systemd timer has the least to audit. None was compared hands-on.
+
+Keep Proxmox Backup Server for whole-VM recovery. This adds file and folder restore from a second place.
+
+### 1. Prepare a destination
+
+- Use storage **separate** from the VM and from the Proxmox Backup Server datastore, with its own credentials. Never give this VM PBS credentials.
+- Open only that host and port from the VM's isolated network. Do not join the VM to your trusted network for this.
+- Preferred: [restic rest-server](https://github.com/restic/rest-server) with `--append-only --private-repos` and a user for this VM only. The VM can then add backups but not delete them.
+- SFTP, S3 and local drives also work, but these credentials usually let a compromised VM delete its own backups. A second virtual disk on the same host is not an independent copy.
+
+### 2. Install and enable
+
+```bash
+omarchy pkg add restic
+omarchy plugin add https://github.com/jankeesvw/omarchy-time-machine --enable
+tm=~/.config/omarchy/plugins/jankeesvw.time-machine/bin/omarchy-time-machine
+```
+
+Plugins run **unsandboxed** inside the Omarchy shell, and this installs the latest commit. Read it before confirming. Update later with `omarchy plugin update jankeesvw.time-machine`, after reviewing the changes. The `tm` line lasts for one terminal.
+
+### 3. Configure
+
+```bash
+"$tm" config create     # writes ~/.config/omarchy-time-machine/config.json
+```
+
+Edit that file: set `repository` to your destination and choose a `schedule` (the starter value `*-*-* 03:00:00` is nightly). For rest-server, use `rest:https://<host>:8000/<user>/` and put the login in `~/.config/omarchy-time-machine/backup-drive.env`, mode 600:
+
+```bash
+RESTIC_REST_USERNAME=<user>
+RESTIC_REST_PASSWORD=<password>
+```
+
+### 4. Encryption password
+
+```bash
+"$tm" key set --dest backup-drive     # typed hidden
+```
+
+It is stored **unencrypted** (mode 600) in `~/.config/omarchy-time-machine/`. **Save a copy in a password manager outside this VM now.** Without it the backups cannot be opened. Then:
+
+```bash
+"$tm" init --dest backup-drive
+```
+
+### 5. Exclusions
+
+Create `~/.config/omarchy-time-machine/excludes.txt`. Nothing is excluded by default except folders marked as caches. A starting point:
+
+```text
+/home/*/.cache
+/home/*/.local/share/Trash
+/home/*/.local/share/t3code
+/home/*/.t3/runtime
+/home/*/.config/omarchy-time-machine/*.key
+/home/*/.config/omarchy-time-machine/*.env
+/home/*/Downloads
+/home/*/Restored
+node_modules
+```
+
+Remove any line that covers something you want. The backup still holds sign-ins and keys (`~/.ssh`, `~/.claude`, `~/.t3`, GitHub CLI), so protect the password. Do not run a restored `~/.t3` while the original VM is running: both would share one identity.
+
+### 6. Dry run, first backup, check
+
+```bash
+"$tm" backup --dest backup-drive --dry-run
+"$tm" backup --dest backup-drive
+"$tm" snapshots --dest backup-drive
+"$tm" check --dest backup-drive
+```
+
+A dry run adds no snapshot, but may clear stale repository locks. `check` verifies structure, not file contents. To read some of the data too:
+
+```bash
+(
+  cd ~/.config/omarchy-time-machine
+  set -a; [ ! -f backup-drive.env ] || . ./backup-drive.env; set +a
+  restic -r '<repository>' --password-file backup-drive.key check --read-data-subset=10%
+)
+```
+
+### 7. Test restore
+
+In the bar panel choose **Restore Files**, pick today and restore a small folder. It goes under `~/Restored/`, never over the original. Compare it with `diff -r <original> <restored copy>`. Also confirm from another trusted machine that the saved password opens the repository.
+
+### 8. Turn on the schedule
+
+```bash
+"$tm" install
+systemctl --user list-timers 'omarchy-time-machine@*'
+```
+
+These are user timers; the lingering that `bootstrap.sh` enables lets them run without a login. Rerun `install` after changing a schedule. After the first night, check that a new snapshot exists.
+
+### Retention with append-only
+
+After each backup the plugin runs `forget --prune` (default 7 daily, 4 weekly, 12 monthly, 3 yearly). An append-only server refuses it; the backup still counts as successful and the log notes the problem. Prune from a trusted machine, following [restic's append-only cautions](https://restic.readthedocs.io/en/stable/060_forget.html).
+
+Files that change during a backup, such as live databases, may be inconsistent in a file copy.
+
+To remove the plugin, follow [its uninstall steps](https://github.com/jankeesvw/omarchy-time-machine#uninstalling): removing the widget alone leaves the timers and password. Save the password first.
+
 ## Not covered yet
 
 - Automating any of the manual steps
 - Proxmox VM creation and network isolation
 - Pinning a T3 version: the Omarchy installer takes the latest release, which may differ from 0.1.17
-- Placeholders: backups, restore test, extra packages, monitoring
+- Automating backups; extra packages and monitoring
 
 ## Public repository
 

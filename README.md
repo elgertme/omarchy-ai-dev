@@ -109,6 +109,10 @@ cd ~/source/omarchy-ai-dev
 
 Installs the QEMU guest agent, stops the idle screensaver and lock, and blocks suspend and hibernation.
 
+## F. Optional: file backups
+
+The [Time Machine](https://github.com/jankeesvw/omarchy-time-machine) bar plugin schedules encrypted [restic](https://restic.net/) backups of your home folder and lets you browse and restore them. It adds file-level restore next to your Proxmox Backup Server VM backups; it does not replace them. Set it up by hand: [backup steps](docs/provisioning.md#optional-file-backups-time-machine). No script here installs or configures it.
+
 ## What has been tested
 
 | Part | State |
@@ -119,6 +123,7 @@ Installs the QEMU guest agent, stops the idle screensaver and lock, and blocks s
 | Part A as a whole on a fresh VM | Not verified here |
 | Background service, relay, unattended reboot | Worked on one VM, set up by hand with `t3 service install` |
 | `configure-vm.sh --apply` | Run once on that VM |
+| File backups (part F) | Read from the plugin's source and documentation; **never installed or run** |
 
 ## For developers: clone by hand
 
