@@ -39,7 +39,7 @@ Add only what you want:
 
 | Option | Effect |
 | --- | --- |
-| `--update` | Runs `omarchy update` first. Decline any reboot offer |
+| `--update` | Runs `omarchy update -y` first. Never reboots; stops if the kernel was replaced |
 | `--skip-github` | Leaves Git and GitHub alone |
 | `--enable-passwordless-sudo` | Any process of your user can become root, permanently |
 | `--enable-auto-unlock` | Disk unlocks without a passphrase; anyone with a copy of the disk can open it |

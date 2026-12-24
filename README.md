@@ -9,7 +9,7 @@ Set up a disposable [Omarchy](https://omarchy.org/) virtual machine on Proxmox f
 
 **You need:** a Proxmox host, the Omarchy installer ISO, a GitHub account, a Claude account and a T3 account. A separate identity for the VM is a good idea.
 
-Follow the steps in order.
+Follow the steps in order. Before testing, read [`scripts/bootstrap.sh`](scripts/bootstrap.sh) and the [inventory of what it does](#what-bootstrapsh-does-and-does-not-do).
 
 ## 1. Create the VM (in Proxmox)
 
@@ -38,7 +38,7 @@ Open a terminal with **Super + Enter**. The repository is public, so no GitHub s
 ```bash
 git clone https://github.com/elgertme/omarchy-ai-dev.git
 cd omarchy-ai-dev
-git checkout --detach 3c59eab635b9c4cc858bf61eb2e0758ee840d738
+git checkout --detach 28993600cf4c962d19bd8abb40d8f044663e5949
 less scripts/bootstrap.sh scripts/configure-vm.sh
 ```
 
@@ -56,18 +56,18 @@ Then choose **one** of these. Use the first if the VM should come back after a r
 
 ```bash
 # Unattended: passwordless sudo and automatic disk unlock
-./scripts/bootstrap.sh --apply --isolated-network-confirmed --enable-passwordless-sudo --enable-auto-unlock
+./scripts/bootstrap.sh --apply --isolated-network-confirmed --update --enable-passwordless-sudo --enable-auto-unlock
 ```
 
 ```bash
 # Safer: you type your password for sudo, and the disk passphrase at every boot
-./scripts/bootstrap.sh --apply --isolated-network-confirmed
+./scripts/bootstrap.sh --apply --isolated-network-confirmed --update
 ```
 
 > [!CAUTION]
 > Passwordless sudo lets anything running as your user, including an AI agent, become root. Automatic unlock stores the disk key in the boot partition, so anyone with a copy of the VM disk or backup can read it. Use them only on a disposable, isolated VM.
 
-Other options: `--update` updates the system first (decline any reboot offer), and `--skip-github` leaves out Git and GitHub.
+`--update` runs the system update first; leave it off to skip updating. If the update replaces the running kernel, the script stops: run `omarchy system reboot` (entering the disk passphrase), return to the folder and run the same command again. `--skip-github` leaves out Git and GitHub.
 
 ### What you will be asked
 
@@ -82,7 +82,7 @@ Other options: `--update` updates the system first (decline any reboot offer), a
 | "Enable passwordless login (always)?" (with that option) | **Yes**, then enter the **disk encryption** passphrase |
 | Claude sign-in | Finish in the browser |
 
-### The one manual stop
+### The T3 Code checkpoint
 
 The script installs T3 Code, then stops with `MANUAL CHECKPOINT`:
 
@@ -131,12 +131,37 @@ This installs the QEMU guest agent, stops the idle screensaver and lock (and so 
 
 Then take a new snapshot or backup, and treat it as sensitive.
 
+## What `bootstrap.sh` does and does not do
+
+With `--apply`, in this order:
+
+| # | The script | Flag | You |
+| --- | --- | --- | --- |
+| 1 | Checks for a KVM guest, Omarchy, a local terminal outside T3, and your network confirmation | `--isolated-network-confirmed` | Type `yes`; once more if Omarchy is not 4.6.x |
+| 2 | Runs `omarchy update -y`, then stops if the kernel was replaced. It never reboots | `--update` | `sudo` password if asked; reboot and rerun if told to |
+| 3 | Sets the Git name and email if missing (`omarchy setup git`) | on unless `--skip-github` | Enter name and email |
+| 4 | Installs GitHub CLI, signs in, checks the account, runs `gh auth setup-git` | on unless `--skip-github` | Expected username; browser sign-in with one-time code |
+| 5 | `omarchy sudo passwordless permanent` | `--enable-passwordless-sudo` | Confirm; `sudo` password |
+| 6 | `omarchy setup security passwordless login always`, on encrypted disks | `--enable-auto-unlock` | Confirm; disk passphrase |
+| 7 | Installs Claude Code and starts `claude auth login` | always | Browser sign-in |
+| 8 | Installs T3 Code (latest stable) without opening it | always | |
+| 9 | Stops until the desktop's local server is off | always | Open T3 Code, turn **Local environment** off, rerun |
+| 10 | Enables lingering | always | `sudo` password if asked |
+| 11 | Runs `t3 up --connect` to install the background service and remote access | always | Type `yes`; T3 browser sign-in |
+| 12 | Checks that the service is active and enabled and T3 Connect is reachable | always | |
+
+Anything already in place is kept, so it is meant to be safe to rerun. Each run asks for the confirmations and GitHub username again.
+
+**It does not:** create or configure the Proxmox VM, isolate the network, install Omarchy, remove the ISO, take snapshots or backups, create accounts, sign in to your browser, connect your other devices, set up an SSH server, update firmware, or reboot.
+
+**Done by the second script, [`configure-vm.sh`](scripts/configure-vm.sh):** guest agent, no idle screensaver or lock, no suspend or hibernation.
+
 ## What has been tested
 
 | Part | State |
 | --- | --- |
 | `bootstrap.sh` dry run | Run on an existing VM |
-| `bootstrap.sh --apply` | **Never run** |
+| `bootstrap.sh --apply`, including `--update` | **Never run** |
 | Background service, relay, unattended reboot | Worked on one VM, set up **by hand** |
 | `configure-vm.sh --apply` | Run once on that VM; settings held after a shutdown and start |
 | Manual idle test, restore from backup | Not done |
