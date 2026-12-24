@@ -17,7 +17,7 @@ Two scripts for a **fresh** Omarchy VM on Proxmox. This page and `scripts/` are 
 
 ## Order of work
 
-The [README](../README.md) is the procedure: manual setup first, then one command, then [providers](providers.md).
+The [README](../README.md) is the procedure: manual bootstrap, then the [`/omarchy-ai-dev` skill](../.claude/skills/omarchy-ai-dev/SKILL.md), which uses the scripts below and [providers](providers.md). Without the skill, finish by hand and run `install.sh`.
 
 The command is `install.sh`, fetched from `https://raw.githubusercontent.com/elgertme/omarchy-ai-dev/main/install.sh`.
 
@@ -197,7 +197,7 @@ To remove the plugin, follow [its uninstall steps](https://github.com/jankeesvw/
 
 ## Not covered yet
 
-- Automating any of the manual steps
+- Automating sign-ins or T3 settings
 - Proxmox VM creation and network isolation
 - Pinning a T3 version: the Omarchy installer takes the latest release, which may differ from 0.1.17
 - Automating backups; extra packages and monitoring

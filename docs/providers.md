@@ -1,6 +1,6 @@
 # Agent providers in T3 Code
 
-Manual setup on the VM, done after the [README](../README.md) steps. No script installs these (except Claude Code, by hand in part A) or changes provider settings.
+Manual setup on the VM, done after the [README](../README.md) steps. No script installs these (Claude Code is installed by hand in part A) or changes provider settings.
 
 Checked on 2026-12-23 against T3 Code 0.1.17 (strings in its server program), Omarchy 4.6.2's menu and vendor documentation. **None of this was tried in the app.** Only Claude Code was installed, so only its flags were checked against local help. Recheck after updates.
 
