@@ -12,7 +12,7 @@ Two scripts for a **fresh** Omarchy VM on Proxmox. This page and `scripts/` are 
 | Bash syntax | Checked with `bash -n`; `shellcheck` was not available |
 | Dry runs | Run on an already configured VM, with no changes |
 | `--apply`, stage 1 | **Never run** |
-| `--apply`, stage 2, all three features | Run once on an existing VM and rerun without errors; not yet checked after a reboot, or with a manual idle wait |
+| `--apply`, stage 2, all three features | Run once on an existing VM and rerun without errors; settings held after a shutdown and start; no manual idle wait yet |
 | Background service and reboot | Done **by hand** on one VM, not with these scripts |
 
 ## Before you start
@@ -24,18 +24,7 @@ Two scripts for a **fresh** Omarchy VM on Proxmox. This page and `scripts/` are 
 
 ## Getting the scripts onto the VM
 
-**Warning: `bootstrap.sh --apply` has never been run.** Try it on a disposable VM with a snapshot first.
-
-No GitHub sign-in is needed to clone. Check out the exact reviewed commit, then read the scripts before running them:
-
-```bash
-git clone https://github.com/elgertme/omarchy-ai-dev.git
-cd omarchy-ai-dev
-git checkout --detach 0e19fd6a8e2e81f3ffd71ab9ec901e167772fed1
-less scripts/bootstrap.sh scripts/configure-vm.sh
-```
-
-Do not pipe a downloaded script into a shell. The pinned commit has the same scripts as when this was written; its copy of these docs is older. Run `--apply` in a local terminal on the VM: it asks for typed confirmations, names and browser sign-ins.
+Follow the [quickstart in the README](../README.md). It has the install order, the clone commands with the pinned commit, and what each prompt asks.
 
 ## Stage 1: bootstrap
 
