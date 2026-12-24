@@ -9,7 +9,7 @@ Set up a disposable [Omarchy](https://omarchy.org/) virtual machine on Proxmox f
 
 **You need:** a Proxmox host, the Omarchy installer ISO, a GitHub account, a Claude account and a T3 account. A separate identity for the VM is a good idea.
 
-Follow the steps in order. Before testing, read [`scripts/bootstrap.sh`](scripts/bootstrap.sh) and the [inventory of what it does](#what-bootstrapsh-does-and-does-not-do).
+Follow the steps in order. Before testing, read [`install.sh`](install.sh), [`scripts/bootstrap.sh`](scripts/bootstrap.sh) and the [inventory of what it does](#what-bootstrapsh-does-and-does-not-do).
 
 ## 1. Create the VM (in Proxmox)
 
@@ -31,49 +31,39 @@ Install fresh. Do **not** clone a VM that already runs T3: both would share one 
 
 **No reboot is needed before continuing.** Reboot now only if you want to check that the fresh install boots.
 
-## 3. Download the scripts (in a terminal on the VM)
+## 3. Run the installer (in a terminal on the VM)
 
-Open a terminal with **Super + Enter**. The repository is public, so no GitHub sign-in is needed. Git comes with Omarchy; if it is missing, run `omarchy pkg add git`.
-
-```bash
-git clone https://github.com/elgertme/omarchy-ai-dev.git
-cd omarchy-ai-dev
-git checkout --detach 28993600cf4c962d19bd8abb40d8f044663e5949
-less scripts/bootstrap.sh scripts/configure-vm.sh
-```
-
-The checkout pins the reviewed scripts. Keep following **this page on GitHub**: the pinned copy has older docs. Press `q` to leave `less`, and `:n` for the next file.
-
-## 4. Run the setup script (same terminal)
-
-First a dry run, which changes nothing:
+Open a terminal with **Super + Enter** and paste **one** command. No Git setup or GitHub sign-in is needed first.
 
 ```bash
-./scripts/bootstrap.sh
+f=$(mktemp) && curl -fsSLo "$f" https://raw.githubusercontent.com/elgertme/omarchy-ai-dev/1840d0f056837e396dbba99d7d64206b7ae58716/install.sh && bash "$f" --apply --isolated-network-confirmed --update
 ```
 
-Then choose **one** of these. Use the first if the VM should come back after a reboot with nobody at the console:
+`--isolated-network-confirmed` is your statement that you did step 1. The command downloads [`install.sh`](install.sh) from a fixed commit to a temporary file and runs it. It installs Git if missing, clones this repository to `~/source/omarchy-ai-dev` at a reviewed commit, and runs [`bootstrap.sh`](scripts/bootstrap.sh).
+
+**To look first**, run this instead. It changes nothing on the system:
 
 ```bash
-# Unattended: passwordless sudo and automatic disk unlock
-./scripts/bootstrap.sh --apply --isolated-network-confirmed --update --enable-passwordless-sudo --enable-auto-unlock
+f=$(mktemp) && curl -fsSLo "$f" https://raw.githubusercontent.com/elgertme/omarchy-ai-dev/1840d0f056837e396dbba99d7d64206b7ae58716/install.sh && less "$f" && bash "$f" --dry-run --update
 ```
 
-```bash
-# Safer: you type your password for sudo, and the disk passphrase at every boot
-./scripts/bootstrap.sh --apply --isolated-network-confirmed --update
-```
+The installer asks two questions, both **No** unless you type `y`:
 
-> [!CAUTION]
-> Passwordless sudo lets anything running as your user, including an AI agent, become root. Automatic unlock stores the disk key in the boot partition, so anyone with a copy of the VM disk or backup can read it. Use them only on a disposable, isolated VM.
+| Question | Answering yes |
+| --- | --- |
+| Passwordless sudo? | Anything running as your user, including an AI agent, can become root |
+| Unlock the disk automatically at boot? | The disk key goes into the boot partition, so copies of the VM disk or backup can be read |
 
-`--update` runs the system update first; leave it off to skip updating. If the update replaces the running kernel, the script stops: run `omarchy system reboot` (entering the disk passphrase), return to the folder and run the same command again. `--skip-github` leaves out Git and GitHub.
+Say yes to **both** if the VM must come back after a reboot with nobody at the console, and only on a disposable, isolated VM.
 
-### What you will be asked
+`--update` runs the system update first; leave it off to skip it. If the update replaces the running kernel, the script stops: run `omarchy system reboot`, then run the command it prints. `--skip-github` leaves out Git and GitHub.
+
+## 4. Answer the prompts
 
 | Prompt | What to do |
 | --- | --- |
 | "Set up this VM…?" and later "Continue?" | Type `yes` |
+| "Passwordless sudo?" and "Unlock the disk…?" | See step 3 |
 | Git author name and email | Use the VM identity. The email is stored in commits; a GitHub noreply address keeps yours private |
 | Expected GitHub username | The account you are about to sign in to |
 | GitHub sign-in | Copy the one-time code, finish in the browser, and check it is the right account |
@@ -88,7 +78,7 @@ The script installs T3 Code, then stops with `MANUAL CHECKPOINT`:
 
 1. Open **T3 Code** from the Omarchy menu (**Super + Space**). Follow any welcome screens.
 2. Go to **Settings → Connections → Local environment**, turn it off and choose **Restart and turn off**.
-3. Back in the terminal, **run the same command again**, with the same options.
+3. Back in the terminal, **run the command the installer printed** after "continue with".
 
 This hands the server from the desktop app to a background service that runs without it. On the second run, the script turns on lingering and runs `t3 up --connect`: sign in to your **T3 account** in the browser and allow remote access (T3 Connect).
 
@@ -107,7 +97,7 @@ Never paste pairing codes, sign-in links or tokens into chats or this repository
 Once remote access works, in a terminal:
 
 ```bash
-cd ~/omarchy-ai-dev    # or wherever you cloned it
+cd ~/source/omarchy-ai-dev
 ./scripts/configure-vm.sh    # report only
 ./scripts/configure-vm.sh --apply --isolated-network-confirmed --guest-agent --keep-awake --disable-sleep
 ```
@@ -122,6 +112,7 @@ This installs the QEMU guest agent, stops the idle screensaver and lock (and so 
 4. On the VM, check:
 
 ```bash
+cd ~/source/omarchy-ai-dev
 ./scripts/bootstrap.sh         # "T3 server owner: service", "Linger: yes"
 ./scripts/configure-vm.sh      # agent active, stay awake, sleep blocked
 ```
@@ -160,11 +151,21 @@ Anything already in place is kept, so it is meant to be safe to rerun. Each run 
 
 | Part | State |
 | --- | --- |
-| `bootstrap.sh` dry run | Run on an existing VM |
+| `install.sh` and `bootstrap.sh` dry runs | Run on an existing VM |
+| `install.sh --apply`, including installing Git | **Never run** |
 | `bootstrap.sh --apply`, including `--update` | **Never run** |
 | Background service, relay, unattended reboot | Worked on one VM, set up **by hand** |
 | `configure-vm.sh --apply` | Run once on that VM; settings held after a shutdown and start |
 | Manual idle test, restore from backup | Not done |
+
+## For developers: clone by hand
+
+```bash
+git clone https://github.com/elgertme/omarchy-ai-dev.git
+cd omarchy-ai-dev
+less install.sh scripts/bootstrap.sh
+./scripts/bootstrap.sh    # dry run
+```
 
 ## Reference
 
